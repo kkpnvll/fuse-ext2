@@ -8,7 +8,7 @@ on:
 jobs:
   build-x86:
     # На раннерах macos-13 и macos-15 (Intel) используется архитектура x86_64 и префикс Homebrew /usr/local
-    runs-on: macos-13
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
