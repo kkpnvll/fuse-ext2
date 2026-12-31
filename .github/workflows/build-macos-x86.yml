@@ -6,7 +6,7 @@ on:
 jobs:
   build-x86:
     # На раннерах macos-13 и macos-15 (Intel) используется архитектура x86_64 и префикс Homebrew /usr/local
-    runs-on: macos-15-intel
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
@@ -56,9 +56,10 @@ jobs:
           export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH"
           ./autogen.sh
           ./configure \
-            CC="gcc -std=gnu11" \
-            CFLAGS="-mmacosx-version-min=12.0 -Wno-incompatible-function-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion -I/tmp/e2fs-static/include -idirafter/usr/local/include/fuse -idirafter/usr/local/include/osxfuse" \
-            LDFLAGS="-mmacosx-version-min=12.0 -L/tmp/e2fs-static/lib -L/usr/local/lib" \
+            --host=x86_64-apple-darwin \
+            CC="gcc -arch x86_64 -std=gnu11" \
+            CFLAGS="-arch x86_64 -mmacosx-version-min=12.0 -Wno-incompatible-function-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion -I/tmp/e2fs-static/include -idirafter/usr/local/include/fuse -idirafter/usr/local/include/osxfuse" \
+            LDFLAGS="-arch x86_64 -mmacosx-version-min=12.0 -L/tmp/e2fs-static/lib -L/usr/local/lib" \
             LIBS="/tmp/e2fs-static/lib/libext2fs.a /tmp/e2fs-static/lib/libcom_err.a"
           make
           
