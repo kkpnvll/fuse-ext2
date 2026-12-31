@@ -30,31 +30,41 @@ jobs:
             sudo ln -s /usr/local/include/fuse /usr/local/include/osxfuse
           fi
 
-      - name: Configure and Build
+      - name: Build static libext2fs (embedded into binary)
         env:
-          E2FSPROGS_PREFIX: /usr/local/opt/e2fsprogs
           MACOSX_DEPLOYMENT_TARGET: "12.0"
         run: |
-          export PATH="$E2FSPROGS_PREFIX/bin:$E2FSPROGS_PREFIX/sbin:$PATH"
-          export PKG_CONFIG_PATH="$E2FSPROGS_PREFIX/lib/pkgconfig:/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH"
-          
+          curl -L https://kernel.org -o e2fsprogs.tar.gz
+          tar -xzf e2fsprogs.tar.gz
+          cd e2fsprogs-1.47.1
+          ./configure --prefix=/tmp/e2fs-static CFLAGS="-mmacosx-version-min=12.0" --disable-nls --disable-uuidd --disable-fsck --disable-e2initrd-helper
+          make -C lib/et -j$(sysctl -n hw.ncpu)
+          make -C lib/ext2fs -j$(sysctl -n hw.ncpu)
+          make -C lib/et install
+          make -C lib/ext2fs install
+          mkdir -p /tmp/e2fs-static/include
+          cp -R lib/ext2fs /tmp/e2fs-static/include/
+          cp -R lib/et /tmp/e2fs-static/include/
+
+      - name: Build standalone fuse-ext2
+        run: |
+          export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH"
           ./autogen.sh
           ./configure \
             CC="gcc -std=gnu11" \
-            CFLAGS="-mmacosx-version-min=12.0 -Wno-incompatible-function-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion -idirafter$E2FSPROGS_PREFIX/include -idirafter/usr/local/include/fuse -idirafter/usr/local/include/osxfuse" \
-            LDFLAGS="-mmacosx-version-min=12.0 -L$E2FSPROGS_PREFIX/lib -L/usr/local/lib"
-          
+            CFLAGS="-mmacosx-version-min=12.0 -Wno-incompatible-function-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion -I/tmp/e2fs-static/include -idirafter/usr/local/include/fuse -idirafter/usr/local/include/osxfuse" \
+            LDFLAGS="-mmacosx-version-min=12.0 -L/tmp/e2fs-static/lib -L/usr/local/lib" \
+            LIBS="/tmp/e2fs-static/lib/libext2fs.a /tmp/e2fs-static/lib/libcom_err.a"
           make
-
-      - name: Package into DMG
+          
+      - name: Package standalone binary
         run: |
-          # Штатная цель Makefile для создания установочного пакета на macOS
-          make package || true
           mkdir -p dist
-          cp -v fuse-ext2*.dmg dist/ || cp -v fuse-ext2/fuse-ext2 dist/
-
-      - name: Upload Build Artifacts
+          cp -v fuse-ext2/fuse-ext2 dist/
+          otool -L dist/fuse-ext2
+          
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fuse-ext2-macos-x86_64
-          path: dist/*
+          name: fuse-ext2-standalone-macos12-x86_64
+          path: dist/fuse-ext2
