@@ -6,7 +6,7 @@ on:
 jobs:
   build-x86:
     # На раннерах macos-13 и macos-15 (Intel) используется архитектура x86_64 и префикс Homebrew /usr/local
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -42,11 +42,9 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "12.0"
         run: |
          ./configure \
-            --host=x86_64-apple-darwin \
             --prefix=/tmp/e2fs-static \
-            CC="clang -arch x86_64" \
-            CFLAGS="-arch x86_64 -mmacosx-version-min=12.0" \
-            LDFLAGS="-arch x86_64 -mmacosx-version-min=12.0" \
+            CFLAGS="-mmacosx-version-min=12.0" \
+            LDFLAGS="-mmacosx-version-min=12.0" \
             --disable-nls --disable-uuidd --disable-fsck --disable-e2initrd-helper
           make -C lib/et
           make -C lib/ext2fs ext2_err.h
